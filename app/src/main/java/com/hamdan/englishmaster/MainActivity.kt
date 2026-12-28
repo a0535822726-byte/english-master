@@ -84,7 +84,7 @@ fun EnglishMasterScreen(onSpeak: (String) -> Unit) {
                     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            Text(item.when)
+                            Text(item.explanation)
                             Text("التركيب: ${item.form}", fontWeight = FontWeight.SemiBold)
                             Text("مثال: ${item.example}")
                             Text("المعنى: ${item.translation}")
@@ -99,7 +99,7 @@ fun EnglishMasterScreen(onSpeak: (String) -> Unit) {
     }
 }
 
-data class GrammarRule(val name: String, val when: String, val form: String, val example: String, val translation: String)
+data class GrammarRule(val name: String, val explanation: String, val form: String, val example: String, val translation: String)
 
 fun analyzeGrammar(text: String): List<GrammarRule> {
     val s = text.lowercase()
