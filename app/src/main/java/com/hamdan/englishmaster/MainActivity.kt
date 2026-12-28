@@ -86,7 +86,10 @@ fun EnglishMasterScreen(onSpeak: (String) -> Unit) {
                             Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             Text(item.explanation)
                             Text("التركيب: ${item.form}", fontWeight = FontWeight.SemiBold)
+                            Text("النفي: ${item.negative}")
+                            Text("السؤال: ${item.question}")
                             Text("مثال: ${item.example}")
+                            Text("كيف تميّزها؟ ${item.clue}")
                             Text("المعنى: ${item.translation}")
                             Text("ملاحظة: التحليل آلي مبدئي؛ قد يخطئ إذا كان السياق غير واضح.", style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = { onSpeak(item.example) }) { Text("استمع للمثال") }
@@ -99,23 +102,88 @@ fun EnglishMasterScreen(onSpeak: (String) -> Unit) {
     }
 }
 
-data class GrammarRule(val name: String, val explanation: String, val form: String, val example: String, val translation: String)
+data class GrammarRule(
+    val name: String, val explanation: String, val form: String,
+    val negative: String, val question: String, val example: String,
+    val translation: String, val clue: String
+)
 
 fun analyzeGrammar(text: String): List<GrammarRule> {
     val s = text.lowercase()
     val found = mutableListOf<GrammarRule>()
-    fun add(rule: GrammarRule) { if (found.none { it.name == rule.name }) found.add(rule) }
-    if (Regex("\\b(am|is|are)\\s+\\w+ing\\b").containsMatchIn(s))
-        add(GrammarRule("Present Continuous — المضارع المستمر", "يُستخدم لحدث يحدث الآن أو خلال هذه الفترة.", "Subject + am/is/are + verb-ing", "She is reading now.", "هي تقرأ الآن."))
-    if (Regex("\\b(did|was|were|yesterday|last)\\b").containsMatchIn(s) || Regex("\\b\\w+ed\\b").containsMatchIn(s))
-        add(GrammarRule("Past Simple — الماضي البسيط", "يُستخدم لحدث انتهى في الماضي.", "Subject + verb 2 / verb-ed", "They visited the park yesterday.", "زاروا الحديقة أمس."))
-    if (Regex("\\b(will|shall)\\s+\\w+\\b").containsMatchIn(s) || Regex("\\b(going to)\\b").containsMatchIn(s))
-        add(GrammarRule("Future — المستقبل", "يُستخدم للتحدث عن أحداث مستقبلية أو قرارات وتوقعات.", "Subject + will + base verb", "I will study tomorrow.", "سأدرس غداً."))
-    if (Regex("\\b(do|does|don't|doesn't)\\b").containsMatchIn(s) || Regex("\\b(always|usually|often|every day)\\b").containsMatchIn(s))
-        add(GrammarRule("Present Simple — المضارع البسيط", "يُستخدم للعادات والحقائق والأمور المتكررة.", "Subject + base verb (مع s/es للغائب المفرد)", "He plays football every day.", "هو يلعب كرة القدم كل يوم."))
-    if (Regex("\\b(has|have)\\s+\\w+(ed|en)\\b").containsMatchIn(s))
-        add(GrammarRule("Present Perfect — المضارع التام", "يربط حدثاً ماضياً بالحاضر أو يصف تجربة.", "Subject + have/has + past participle", "She has finished her homework.", "لقد أنهت واجبها."))
-    if (found.isEmpty() && text.isNotBlank())
-        add(GrammarRule("لم أحدد قاعدة مؤكدة", "قد لا يحتوي النص على مؤشرات كافية، أو يحتاج إلى سياق أطول.", "أرسل جملة كاملة وواضحة.", "The sun is bright.", "الشمس ساطعة."))
+    fun add(r: GrammarRule) { if (found.none { it.name == r.name }) found.add(r) }
+
+    if (Regex("\\b(am|is|are)\\s+\\w+ing\\b").containsMatchIn(s)) add(GrammarRule(
+        "Present Continuous — المضارع المستمر",
+        "لحدث يحدث الآن أو لفترة مؤقتة. من علاماته now وat the moment.",
+        "فاعل + am/is/are + فعل-ing",
+        "فاعل + am/is/are + not + فعل-ing",
+        "Am/Is/Are + الفاعل + فعل-ing؟",
+        "She is reading now.", "هي تقرأ الآن.",
+        "ابحث عن am/is/are وبعدها فعل ينتهي بـ ing."
+    ))
+    if (Regex("\\b(did|yesterday|ago|last)\\b").containsMatchIn(s) || Regex("\\b\\w+ed\\b").containsMatchIn(s)) add(GrammarRule(
+        "Past Simple — الماضي البسيط",
+        "لحدث بدأ وانتهى في الماضي. من علاماته yesterday وlast week وago.",
+        "فاعل + التصريف الثاني للفعل",
+        "فاعل + did not + المصدر",
+        "Did + الفاعل + المصدر؟",
+        "They visited the park yesterday.", "زاروا الحديقة أمس.",
+        "وجود did أو كلمة زمن ماضٍ علامة محتملة."
+    ))
+    if (Regex("\\b(will|shall)\\s+\\w+\\b").containsMatchIn(s) || "going to" in s) add(GrammarRule(
+        "Future — المستقبل",
+        "للتحدث عن المستقبل والتوقعات والقرارات.",
+        "فاعل + will + المصدر",
+        "فاعل + will not + المصدر",
+        "Will + الفاعل + المصدر؟",
+        "I will study tomorrow.", "سأدرس غداً.",
+        "انتبه إلى will أو تركيب be going to."
+    ))
+    if (Regex("\\b(do|does|don't|doesn't|always|usually|often)\\b").containsMatchIn(s) || "every day" in s) add(GrammarRule(
+        "Present Simple — المضارع البسيط",
+        "للعادات والحقائق والأمور المتكررة.",
+        "فاعل + المصدر؛ ونضيف s/es مع he/she/it",
+        "فاعل + do/does not + المصدر",
+        "Do/Does + الفاعل + المصدر؟",
+        "He plays football every day.", "هو يلعب كرة القدم كل يوم.",
+        "لاحظ do/does أو كلمات التكرار، ولا تضف s بعد does."
+    ))
+    if (Regex("\\b(has|have)\\s+\\w+(ed|en)\\b").containsMatchIn(s)) add(GrammarRule(
+        "Present Perfect — المضارع التام",
+        "لحدث ماضٍ له صلة بالحاضر أو تجربة دون تحديد وقت ماضٍ منتهٍ.",
+        "فاعل + have/has + التصريف الثالث",
+        "فاعل + have/has not + التصريف الثالث",
+        "Have/Has + الفاعل + التصريف الثالث؟",
+        "She has finished her homework.", "لقد أنهت واجبها.",
+        "ابحث عن have/has متبوعة بالتصريف الثالث."
+    ))
+    if (Regex("\\b(can|could|should|must|may|might)\\s+\\w+\\b").containsMatchIn(s)) add(GrammarRule(
+        "Modal Verbs — الأفعال الناقصة",
+        "تعبّر عن القدرة أو النصيحة أو الإلزام أو الاحتمال.",
+        "فاعل + can/could/should/must + المصدر",
+        "فاعل + modal + not + المصدر",
+        "Modal + الفاعل + المصدر؟",
+        "You should study carefully.", "ينبغي أن تدرس بعناية.",
+        "يأتي بعدها الفعل بصيغته الأساسية دون s أو to."
+    ))
+    if (Regex("\\b(am|is|are|was|were)\\s+\\w+ed\\b").containsMatchIn(s)) add(GrammarRule(
+        "Passive Voice — المبني للمجهول",
+        "نستخدمه عندما نهتم بالفعل أو بالشيء الذي وقع عليه الفعل أكثر من الفاعل.",
+        "المفعول به + be + التصريف الثالث",
+        "المفعول به + be + not + التصريف الثالث",
+        "Be + المفعول به + التصريف الثالث؟",
+        "The room was cleaned.", "تم تنظيف الغرفة.",
+        "ابحث عن be متبوعة بالتصريف الثالث؛ وقد يتغير الزمن."
+    ))
+    if (found.isEmpty() && text.isNotBlank()) add(GrammarRule(
+        "لم أحدد قاعدة بوضوح",
+        "قد يحتاج النص إلى جملة أطول أو سياق أوضح. التحليل هنا مبدئي ولا يفهم كل المعاني.",
+        "أرسل جملة كاملة مع سياقها.",
+        "مثال نفي: I do not play.",
+        "مثال سؤال: Do you play?",
+        "The sun is bright.", "الشمس ساطعة.",
+        "لا تعتمد على نتيجة آلية واحدة للحكم على القاعدة."
+    ))
     return found
 }
